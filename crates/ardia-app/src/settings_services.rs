@@ -582,6 +582,7 @@ impl AppCoordinator {
             return refused("Not authenticated");
         }
         let (answer, reply) = oneshot::channel();
+        let carry_profile = self.store().snapshot().engine_profile(&profile);
         let me = self.weak();
         self.spawn(async move {
             let services = ardia_engine::Services::new(engine.as_ref(), &dir);
@@ -683,11 +684,16 @@ impl AppCoordinator {
                     .reset(&origin)
                     .await
                     .map_err(|e| e.to_string()),
-                SettingsCall::ClearSiteData { origin, .. } => services
-                    .sites()
-                    .clear_data(&origin)
+                SettingsCall::ClearSiteData { origin, .. } => {
+                    crate::webkit::site_data::clear_one_site(
+                        Arc::clone(&engine),
+                        dir.clone(),
+                        carry_profile,
+                        origin,
+                    )
                     .await
-                    .map_err(|e| e.to_string()),
+                    .map_err(|e| e.to_string())
+                }
                 SettingsCall::SetZoom { host, level, .. } => services
                     .sites()
                     .set_zoom(&host, level)
