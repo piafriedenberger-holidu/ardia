@@ -197,7 +197,7 @@ impl AppCoordinator {
                 };
                 match answer {
                     Ok(answer) => {
-                        for item in listed_items(&answer) {
+                        for item in listed_items(&answer).into_iter().rev() {
                             me.engine_download_listed(Some(dir.clone()), item);
                         }
                     }
