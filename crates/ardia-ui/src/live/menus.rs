@@ -224,6 +224,14 @@ pub fn live_folder_menu(state: &LiveState, folder_id: &str, dark: bool) -> Vec<M
                             ..f
                         }))
                         .entry(),
+                    MenuItem::new("filter:teamReviewRequests", "Team Review Requests")
+                        .checked(f.team_review_requests)
+                        .enabled(f.review_requests)
+                        .msg(filters_with(LiveFilters {
+                            team_review_requests: !f.team_review_requests,
+                            ..f
+                        }))
+                        .entry(),
                     repos_menu,
                 ],
                 vec![

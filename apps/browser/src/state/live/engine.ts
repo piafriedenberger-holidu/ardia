@@ -10,7 +10,7 @@ import { repoKey } from "./rows";
 import { hideNewRepos } from "./repoFilter";
 import { SOURCES } from "./sources";
 import { beginLiveRefresh, applyFetch, createFolder, finishCompleting, live, markRead, removeFolder, setStatus, unhide, updateFolder, useLive } from "./store";
-import { LiveError, type CompletionState, type LiveFolder, type LiveFolderKind, type LiveItem, type LiveSourceId, type PullRequestSection } from "./types";
+import { LiveError, listsSection, type CompletionState, type LiveFolder, type LiveFolderKind, type LiveItem, type LiveSourceId, type PullRequestSection } from "./types";
 import { noteLiveCompletedTabsClosed } from "../telemetry/liveCompletedTabs";
 import { noteLiveSourceFetch } from "../telemetry/workCounts";
 import { consentToken } from "../telemetry/client";
@@ -133,7 +133,7 @@ async function run(folderId: string, interactive: boolean, allowed: () => boolea
   });
   if (!live().folders[folderId] || staleRun(folderId, folder, allowed)) return;
   const fromFailedSource = (it: LiveItem) => failed.some((f) => f.source === it.source);
-  const listedByFilters = (it: LiveItem) => (it.section === "review" || it.section === "team" ? folder.filters.reviewRequests : folder.filters.authored);
+  const listedByFilters = (it: LiveItem) => listsSection(folder.filters, it.section);
   const repoShown = (it: LiveItem) => {
     const repo = repoKey(it);
     return !repo || !live().folders[folderId]?.hiddenRepos.includes(repo);

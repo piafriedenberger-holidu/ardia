@@ -106,6 +106,8 @@ impl LiveFolderKind {
 pub struct LiveFilters {
     pub authored: bool,
     pub review_requests: bool,
+    #[serde(default = "yes", skip_serializing_if = "crate::json::is_true")]
+    pub team_review_requests: bool,
 }
 
 impl Default for LiveFilters {
@@ -113,6 +115,17 @@ impl Default for LiveFilters {
         LiveFilters {
             authored: true,
             review_requests: true,
+            team_review_requests: true,
+        }
+    }
+}
+
+impl LiveFilters {
+    pub const fn lists(self, section: Option<PullRequestSection>) -> bool {
+        match section {
+            None | Some(PullRequestSection::Authored) => self.authored,
+            Some(PullRequestSection::Review) => self.review_requests,
+            Some(PullRequestSection::Team) => self.review_requests && self.team_review_requests,
         }
     }
 }

@@ -11,7 +11,7 @@ export type LiveFolder = {
   icon: string | null;
   collapsed: boolean;
   sources: LiveSourceId[];
-  filters: { authored: boolean; reviewRequests: boolean };
+  filters: LiveFilters;
   groupStacks: boolean;
   showCompleted: boolean;
   hiddenRepos: string[];
@@ -23,6 +23,15 @@ export type LiveFolder = {
 };
 
 export type PullRequestSection = "authored" | "review" | "team";
+
+export type LiveFilters = { authored: boolean; reviewRequests: boolean; teamReviewRequests?: boolean };
+
+export const filterOn = (filters: LiveFilters, key: keyof LiveFilters) => filters[key] !== false;
+
+export function listsSection(filters: LiveFilters, section: PullRequestSection = "authored"): boolean {
+  if (section === "authored") return filters.authored;
+  return filters.reviewRequests && (section === "review" || filterOn(filters, "teamReviewRequests"));
+}
 
 export type CheckState = "success" | "failure" | "pending" | "queued" | "neutral";
 

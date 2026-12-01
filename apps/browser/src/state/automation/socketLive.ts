@@ -210,7 +210,7 @@ export const LIVE_METHODS: MethodSpec[] = [
       color: { type: ["string", "null"], enum: [...COLORS, null], description: "Its colour; null for the default" },
       collapsed: bool("Folded in the sidebar"),
       sources: { type: "array", items: oneOf(ALL_SOURCES, "A connected source"), minItems: 1, maxItems: 3, description: "Connected sources of its kind" },
-      filters: obj({ authored: bool("Pull requests you opened"), reviewRequests: bool("Reviews asked of you") }),
+      filters: obj({ authored: bool("Pull requests you opened"), reviewRequests: bool("Reviews asked of you"), teamReviewRequests: bool("Reviews asked of a team you are on") }),
       groupStacks: bool("Group stacked pull requests"),
       showCompleted: bool("Show merged, closed and reviewed items for a while"),
     }, ["folder"]),

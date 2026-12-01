@@ -535,11 +535,7 @@ impl GithubClient {
     ) -> Result<Vec<LiveItem>, LiveError> {
         self.adopt(token);
         let listing = self.listing(net, interactive, now)?;
-        let wanted = gh::sectioned(
-            &listing,
-            folder.filters.authored,
-            folder.filters.review_requests,
-        );
+        let wanted = gh::sectioned(&listing, folder.filters);
         let ids: Vec<String> = wanted.iter().map(|(id, _)| id.clone()).collect();
         self.ensure_details(net, interactive, now, &listing, &ids)?;
         let items: Vec<LiveItem> = wanted

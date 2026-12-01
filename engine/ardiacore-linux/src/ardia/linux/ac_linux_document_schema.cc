@@ -116,8 +116,8 @@ bool Folder(base::DictValue& folder, const std::string& id) {
   auto* sources = folder.Find("sources");
   auto* filters = folder.FindDict("filters");
   if (!sources || !Strings(*sources) || !filters ||
-      !Shape(*filters, "|authored|reviewRequests|") ||
-      !Fields(*filters, "", "|authored|reviewRequests|", "")) return false;
+      !Shape(*filters, "|authored|reviewRequests|teamReviewRequests|") ||
+      !Fields(*filters, "", "|authored|reviewRequests|teamReviewRequests|", "")) return false;
   if (!folder.Find("groupStacks")) folder.Set("groupStacks", base::Value(true));
   if (!folder.Find("showCompleted")) folder.Set("showCompleted", base::Value(true));
   if (auto* repos = folder.Find("hiddenRepos"); repos && !Strings(*repos)) return false;
@@ -247,7 +247,7 @@ bool FieldValue(const std::string& target, const std::string& field,
     if (field == "name") return value.is_string();
     if (field == "icon" || field == "after") return NullableString(&value);
     if (field == "sources" || field == "hiddenRepos" || field == "shownRepos") return Strings(value);
-    return std::set<std::string>{"collapsed", "groupStacks", "showCompleted", "showNewRepos", "filters.authored", "filters.reviewRequests"}.contains(field) && value.is_bool();
+    return std::set<std::string>{"collapsed", "groupStacks", "showCompleted", "showNewRepos", "filters.authored", "filters.reviewRequests", "filters.teamReviewRequests"}.contains(field) && value.is_bool();
   }
   if (target == "calendar") {
     if (field == "alertLead") return value.is_string();

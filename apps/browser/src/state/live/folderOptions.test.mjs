@@ -478,6 +478,26 @@ test("picking a colour from a live folder's menu saves it, Neutral clears it, No
   removeFolder(id);
 });
 
+test("Team Review Requests in a folder's menu turns team requests off, then on again, from an unwritten flag", async () => {
+  const { shellNativeModules } = await import("../../test-native/shell.ts");
+  const { openLiveFolderMenu } = await import("../sidebar/liveMenus.ts");
+  const id = createFolder("p", "pullRequests", []);
+  const shell = shellNativeModules.ArdiaMenus;
+  const real = shell.showMenu;
+  const pick = async () => {
+    shell.showMenu = () => Promise.resolve("filter:teamReviewRequests");
+    try {
+      await openLiveFolderMenu("w", id);
+    } finally {
+      shell.showMenu = real;
+    }
+    return live().folders[id].filters;
+  };
+  assert.deepEqual(await pick(), { authored: true, reviewRequests: true, teamReviewRequests: false });
+  assert.deepEqual(await pick(), { authored: true, reviewRequests: true, teamReviewRequests: true });
+  removeFolder(id);
+});
+
 test("a live folder's menu: refresh and read, then Filters, Sources and Customize, and Delete alone; no status line or Move Up and Down", () => {
   const id = createFolder("p", "pullRequests", ["github"]);
   const rows = (items) => items.map((it) => (it.separator ? "---" : `${it.title}${it.symbol ? ` [${it.symbol}]` : ""}${it.children ? " ›" : ""}`));
@@ -495,11 +515,18 @@ test("a live folder's menu: refresh and read, then Filters, Sources and Customiz
   assert.deepEqual(rows(items.find((it) => it.id === "filters").children), [
     "Created by Me",
     "Awaiting My Review",
+    "Team Review Requests",
     "Repositories ›",
     "---",
     "Group Stacked Pull Requests",
     "Show Completed",
   ]);
+  const filterRows = () => liveFolderMenuItems(id).find((it) => it.id === "filters").children;
+  const team = () => filterRows().find((it) => it.id === "filter:teamReviewRequests");
+  assert.equal(live().folders[id].filters.teamReviewRequests, undefined, "a new folder leaves the team flag unwritten");
+  assert.deepEqual([team().checked, team().enabled], [true, true]);
+  updateFolder(id, { filters: { ...live().folders[id].filters, reviewRequests: false } });
+  assert.equal(team().enabled, false, "team requests follow Awaiting My Review");
   assert.equal(rows(items.find((it) => it.id === "sources").children).at(-1), "Live Folder Settings… [gearshape]");
   const docs = createFolder("d", "documents", []);
   assert.ok(!liveFolderMenuItems(docs).some((it) => it.id === "filters"), "documents have no pull request filters");

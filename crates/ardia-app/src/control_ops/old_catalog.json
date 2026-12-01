@@ -3618,6 +3618,10 @@
       "reviewRequests": {
        "type": "boolean",
        "description": "Reviews asked of you"
+      },
+      "teamReviewRequests": {
+       "type": "boolean",
+       "description": "Reviews asked of a team you are on"
       }
      },
      "required": [],

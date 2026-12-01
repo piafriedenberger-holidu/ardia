@@ -12,7 +12,7 @@ import { folderRepos, setShowNewRepos, showAllRepos } from "../live/repoFilter";
 import { noteLiveFolderColorPick, noteLiveFolderWarningResolve, noteLiveRepoMenuPick } from "../telemetry/liveHides";
 import { consentToken } from "../telemetry/client";
 import type { ConsentToken } from "../telemetry/choice";
-import type { FolderStatus, LiveItem, LiveSourceId } from "../live/types";
+import { filterOn, type FolderStatus, type LiveFilters, type LiveItem, type LiveSourceId } from "../live/types";
 import { blockedLink } from "../live/github";
 import { newTab } from "../tabs/actions";
 import type { GroupColor } from "../browser/types";
@@ -88,6 +88,7 @@ export function liveFolderMenuItems(folderId: string): MenuItem[] {
             [
               { id: "filter:authored", title: "Created by Me", checked: folder.filters.authored },
               { id: "filter:reviewRequests", title: "Awaiting My Review", checked: folder.filters.reviewRequests },
+              { id: "filter:teamReviewRequests", title: "Team Review Requests", checked: filterOn(folder.filters, "teamReviewRequests"), enabled: folder.filters.reviewRequests },
               {
                 id: "repos",
                 title: "Repositories",
@@ -198,8 +199,8 @@ export async function openLiveFolderMenu(windowId: string, folderId: string) {
   else if (choice === "refresh") void manualRefresh(folderId);
   else if (option) updateFolder(folderId, { [option]: !folder[option] });
   else if (choice.startsWith("filter:")) {
-    const key = choice.slice(7) as "authored" | "reviewRequests";
-    updateFolder(folderId, { filters: { ...folder.filters, [key]: !folder.filters[key] } });
+    const key = choice.slice(7) as keyof LiveFilters;
+    updateFolder(folderId, { filters: { ...folder.filters, [key]: !filterOn(folder.filters, key) } });
     void refreshFolder(folderId);
   } else if (choice.startsWith("source:")) {
     const id = choice.slice(7) as LiveSourceId;

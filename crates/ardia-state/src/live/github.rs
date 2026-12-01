@@ -3,8 +3,8 @@ use std::collections::{HashMap, HashSet};
 use serde_json::Value;
 
 use super::{
-    CheckState, LiveError, LiveErrorKind, LiveItem, LiveSourceId, Mergeable, PullRequestCheck,
-    PullRequestInfo, PullRequestSection, ReviewState, StackInfo,
+    CheckState, LiveError, LiveErrorKind, LiveFilters, LiveItem, LiveSourceId, Mergeable,
+    PullRequestCheck, PullRequestInfo, PullRequestSection, ReviewState, StackInfo,
 };
 
 const PR_FIELDS: &str = "
@@ -338,33 +338,23 @@ pub fn blocked_error(blocked: &[Value]) -> Option<LiveError> {
     })
 }
 
-pub fn sectioned(
-    listing: &Listing,
-    authored: bool,
-    review_requests: bool,
-) -> Vec<(String, PullRequestSection)> {
-    let mut out = Vec::new();
+pub fn sectioned(listing: &Listing, filters: LiveFilters) -> Vec<(String, PullRequestSection)> {
+    let review_section = |id: &String| {
+        if listing.direct.contains(id) {
+            PullRequestSection::Review
+        } else {
+            PullRequestSection::Team
+        }
+    };
     let mut seen = HashSet::new();
-    if authored {
-        for id in &listing.authored {
-            if seen.insert(id.clone()) {
-                out.push((id.clone(), PullRequestSection::Authored));
-            }
-        }
-    }
-    if review_requests {
-        for id in &listing.review {
-            if seen.insert(id.clone()) {
-                let section = if listing.direct.contains(id) {
-                    PullRequestSection::Review
-                } else {
-                    PullRequestSection::Team
-                };
-                out.push((id.clone(), section));
-            }
-        }
-    }
-    out
+    listing
+        .authored
+        .iter()
+        .map(|id| (id, PullRequestSection::Authored))
+        .chain(listing.review.iter().map(|id| (id, review_section(id))))
+        .filter(|(id, section)| filters.lists(Some(*section)) && seen.insert((*id).clone()))
+        .map(|(id, section)| (id.clone(), section))
+        .collect()
 }
 
 pub fn detail_nodes(ids: &[String], response: &Value) -> Result<Vec<Value>, LiveError> {

@@ -632,13 +632,7 @@ impl LiveHub {
             return;
         }
         let from_failed = |it: &LiveItem| failed.iter().any(|(s, _)| *s == it.source);
-        let listed_by_filters = |it: &LiveItem| match it.section {
-            Some(
-                ardia_state::live::PullRequestSection::Review
-                | ardia_state::live::PullRequestSection::Team,
-            ) => folder.filters.review_requests,
-            _ => folder.filters.authored,
-        };
+        let listed_by_filters = |it: &LiveItem| folder.filters.lists(it.section);
         let repo_shown = |s: &LiveState, it: &LiveItem| {
             repo_key(it).is_none_or(|repo| {
                 !s.folders

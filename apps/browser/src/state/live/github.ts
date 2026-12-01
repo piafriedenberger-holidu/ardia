@@ -1,4 +1,4 @@
-import { LiveError, type CheckState, type LiveItem, type PullRequestCheck, type PullRequestInfo, type PullRequestSection } from "./types";
+import { LiveError, listsSection, type CheckState, type LiveFilters, type LiveItem, type PullRequestCheck, type PullRequestInfo, type PullRequestSection } from "./types";
 
 const PR_FIELDS = `
   ... on PullRequest {
@@ -190,12 +190,12 @@ export function listingOf(json: GithubResponse): Listing {
 
 type Sectioned = { id: string; section: PullRequestSection };
 
-export function sectioned(listing: Listing, filters: { authored: boolean; reviewRequests: boolean }): Sectioned[] {
+export function sectioned(listing: Listing, filters: LiveFilters): Sectioned[] {
   const out: Sectioned[] = [];
   const seen = new Set<string>();
-  const add = (id: string, section: PullRequestSection) => void (seen.has(id) || (seen.add(id), out.push({ id, section })));
-  if (filters.authored) for (const id of listing.authored) add(id, "authored");
-  if (filters.reviewRequests) for (const id of listing.review) add(id, listing.direct.has(id) ? "review" : "team");
+  const add = (id: string, section: PullRequestSection) => void (listsSection(filters, section) && !seen.has(id) && (seen.add(id), out.push({ id, section })));
+  for (const id of listing.authored) add(id, "authored");
+  for (const id of listing.review) add(id, listing.direct.has(id) ? "review" : "team");
   return out;
 }
 
@@ -216,7 +216,7 @@ export function detailNodes(ids: string[], res: DetailsResponse): RawPR[] {
   });
 }
 
-export function mapGithub(json: GithubResponse, filters: { authored: boolean; reviewRequests: boolean }): LiveItem[] {
+export function mapGithub(json: GithubResponse, filters: LiveFilters): LiveItem[] {
   const data = json.data;
   if (!data) return [];
   const byId = new Map<string, RawPR>();

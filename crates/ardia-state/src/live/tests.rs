@@ -72,12 +72,27 @@ fn saved_payload_round_trips_with_defaults() {
     let folder = &state.folders["lf-1"];
     assert!(folder.show_new_repos && folder.group_stacks && folder.show_completed);
     assert!(!folder.filters.review_requests);
+    assert!(folder.filters.team_review_requests);
     assert_eq!(state.calendar.countdown_lead, 15);
     assert!(state.calendar.show_preview);
     assert_eq!(state.dismissed_now.len(), 1);
     let back = state.saved();
     assert_eq!(back["version"], 2);
     assert_eq!(back["folders"]["lf-1"]["filters"]["reviewRequests"], false);
+    assert!(
+        back["folders"]["lf-1"]["filters"]
+            .get("teamReviewRequests")
+            .is_none()
+    );
+    let hidden: LiveFilters = serde_json::from_value(
+        json!({"authored": true, "reviewRequests": true, "teamReviewRequests": false}),
+    )
+    .expect("filters");
+    assert!(!hidden.team_review_requests);
+    assert_eq!(
+        serde_json::to_value(hidden).expect("json")["teamReviewRequests"],
+        false
+    );
     assert!(back.get("status").is_none());
 }
 
@@ -246,8 +261,34 @@ fn github_fixture_maps_like_the_old_app() {
     let review = json!({"data": {"search": {"nodes": github["data"]["review"]["nodes"]}}});
     let direct = json!({"data": {"search": {"nodes": github["data"]["direct"]["nodes"]}}});
     let listing = listing_of(&authored, &review, &direct);
-    let sections = sectioned(&listing, true, true);
+    let sections = sectioned(&listing, LiveFilters::default());
     assert!(!sections.is_empty());
+    assert!(sections.iter().any(|(_, s)| *s == PullRequestSection::Team));
+    let without_team = sectioned(
+        &listing,
+        LiveFilters {
+            team_review_requests: false,
+            ..LiveFilters::default()
+        },
+    );
+    assert_eq!(
+        without_team,
+        sections
+            .iter()
+            .filter(|(_, s)| *s != PullRequestSection::Team)
+            .cloned()
+            .collect::<Vec<_>>()
+    );
+    let reviews_off = LiveFilters {
+        review_requests: false,
+        ..LiveFilters::default()
+    };
+    assert!(
+        sectioned(&listing, reviews_off)
+            .iter()
+            .all(|(_, s)| *s == PullRequestSection::Authored)
+    );
+    assert!(!reviews_off.lists(Some(PullRequestSection::Team)));
     let raw = &github["data"]["authored"]["nodes"][0];
     let mapped = pr_item(raw, Some(PullRequestSection::Authored)).expect("a pr");
     assert_eq!(mapped.id, "github:PR_101");

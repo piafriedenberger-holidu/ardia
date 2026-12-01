@@ -52,6 +52,10 @@ pub fn is_false(v: &bool) -> bool {
     !*v
 }
 
+pub fn is_true(v: &bool) -> bool {
+    *v
+}
+
 pub fn serialize_true<S: Serializer>(_: &bool, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.serialize_bool(true)
 }

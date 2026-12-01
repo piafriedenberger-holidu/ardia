@@ -15,7 +15,7 @@ export function captureLiveIntent(before: LiveProjection, after: LiveProjection,
     else for (const field of Object.keys(foldersAfter[id])) {
       if (["id", "kind", "profileId", "createdAt", "after"].includes(field) || equalDocumentValue(foldersBefore[id][field], foldersAfter[id][field])) continue;
       if (field === "filters") {
-        for (const filter of ["authored", "reviewRequests"]) if (!equalDocumentValue(foldersBefore[id].filters?.[filter], foldersAfter[id].filters?.[filter])) operations.push({ type: "field", target: "folder", id, incarnation: incarnation(id), field: `filters.${filter}`, expected: value(foldersBefore[id].filters?.[filter]), value: value(foldersAfter[id].filters?.[filter]) });
+        for (const filter of ["authored", "reviewRequests", "teamReviewRequests"]) if (!equalDocumentValue(foldersBefore[id].filters?.[filter], foldersAfter[id].filters?.[filter])) operations.push({ type: "field", target: "folder", id, incarnation: incarnation(id), field: `filters.${filter}`, expected: value(foldersBefore[id].filters?.[filter]), value: value(foldersAfter[id].filters?.[filter]) });
       } else operations.push({ type: "field", target: "folder", id, incarnation: incarnation(id), field, expected: value(foldersBefore[id][field]), value: value(foldersAfter[id][field]) });
     }
   }

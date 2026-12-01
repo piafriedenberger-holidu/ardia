@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { blockedError, blockedLink, blockedNodes, detailNodes, listingOf, mapGithub, sectioned } from "./github.ts";
-import { LiveError } from "./types.ts";
+import { LiveError, listsSection } from "./types.ts";
 
 const fixture = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(new URL("./fixtures/github.json", import.meta.url), "utf8")));
 const all = [...fixture.data.authored.nodes, ...fixture.data.review.nodes];
@@ -60,6 +60,19 @@ test("sections follow the search: authored first, then review requests, each pul
   assert.equal(new Set(rows.map((r) => r.id)).size, rows.length);
   assert.deepEqual(rows.map((r) => [`github:${r.id}`, r.section]), mapGithub(fixture, filters).map((it) => [it.id, it.section]));
   assert.deepEqual(sectioned(listing, { authored: false, reviewRequests: true }).map((r) => r.section).filter((s) => s === "authored"), []);
+});
+
+test("team review requests hide on their own; direct ones stay, and a missing flag shows them", () => {
+  const listing = listingOf(fixture);
+  const all = sectioned(listing, filters);
+  assert.ok(all.some((r) => r.section === "team"));
+  assert.deepEqual(sectioned(listing, { ...filters, teamReviewRequests: false }), all.filter((r) => r.section !== "team"));
+  assert.deepEqual(sectioned(listing, { ...filters, teamReviewRequests: true }), all);
+  assert.deepEqual(sectioned(listing, { authored: true, reviewRequests: false, teamReviewRequests: true }).map((r) => r.section), all.filter((r) => r.section === "authored").map((r) => r.section));
+  assert.equal(listsSection(filters, "team"), true);
+  assert.equal(listsSection({ ...filters, teamReviewRequests: false }, "team"), false);
+  assert.equal(listsSection({ ...filters, teamReviewRequests: false }, "review"), true);
+  assert.equal(listsSection({ ...filters, teamReviewRequests: false }), true);
 });
 
 test("search nodes GitHub withheld (null) are skipped, not read", () => {
