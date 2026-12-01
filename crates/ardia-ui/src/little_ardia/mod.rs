@@ -525,6 +525,7 @@ impl LittleArdiaWindowView {
                 );
                 cx.notify();
             }
+            InputEvent::BackTab => {}
         }
     }
 

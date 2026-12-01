@@ -201,6 +201,7 @@ impl BrowserWindowView {
                     .tab_key(&state, &self.window_id, false, Self::now(), cx);
                 Outcome::Stay
             }
+            InputEvent::BackTab => Outcome::Stay,
         };
         self.run_outcome(outcome, window, cx);
         cx.notify();
